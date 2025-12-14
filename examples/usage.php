@@ -17,7 +17,7 @@ use Dzly\DataTransferObjects\CannedReplyData;
 // ============================================
 
 $baseUrl = 'https://app.dzly.ai';
-$token = 'y04usVGRnscFyY9QyIRddIO9VRocCpSK1wevD7P8gS';
+$token = 'token';
 
 $dzly = new Dzly($baseUrl, $token);
 
