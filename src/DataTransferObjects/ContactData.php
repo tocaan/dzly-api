@@ -8,9 +8,10 @@ class ContactData
 {
     public function __construct(
         public readonly ?string $uuid = null,
-        public readonly ?string $name = null,
-        public readonly ?string $phone = null,
+        public readonly ?string $firstName = null,
+        public readonly ?string $lastName = null,
         public readonly ?string $email = null,
+        public readonly ?string $phone = null,
         public readonly ?string $company = null,
         public readonly ?string $address = null,
         public readonly ?string $notes = null,
@@ -22,9 +23,10 @@ class ContactData
     {
         return new self(
             uuid: $data['uuid'] ?? null,
-            name: $data['name'] ?? null,
-            phone: $data['phone'] ?? null,
+            firstName: $data['first_name'] ?? null,
+            lastName: $data['last_name'] ?? null,
             email: $data['email'] ?? null,
+            phone: $data['phone'] ?? null,
             company: $data['company'] ?? null,
             address: $data['address'] ?? null,
             notes: $data['notes'] ?? null,
@@ -37,9 +39,10 @@ class ContactData
     {
         return array_filter([
             'uuid' => $this->uuid,
-            'name' => $this->name,
-            'phone' => $this->phone,
+            'first_name' => $this->firstName,
+            'last_name' => $this->lastName,
             'email' => $this->email,
+            'phone' => $this->phone,
             'company' => $this->company,
             'address' => $this->address,
             'notes' => $this->notes,

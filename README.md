@@ -1,468 +1,435 @@
-# Dzly API Package for Laravel
+# Dzly API SDK for PHP
 
-A clean, well-structured Laravel package for integrating with the Dzly API. Manage contacts, contact groups, and send messages (text, media, templates) with ease.
+<p align="center">
+  <a href="https://packagist.org/packages/dzly/dzly-api"><img src="https://img.shields.io/packagist/v/dzly/dzly-api.svg?style=flat-square" alt="Latest Version"></a>
+  <a href="https://packagist.org/packages/dzly/dzly-api"><img src="https://img.shields.io/packagist/dt/dzly/dzly-api.svg?style=flat-square" alt="Total Downloads"></a>
+  <a href="https://github.com/dzly/dzly-package/actions"><img src="https://img.shields.io/github/actions/workflow/status/dzly/dzly-package/tests.yml?branch=main&style=flat-square" alt="Build Status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/packagist/l/dzly/dzly-api.svg?style=flat-square" alt="License"></a>
+</p>
 
-## Features
+A modern, type-safe PHP SDK for the Dzly WhatsApp Business API. Build powerful messaging integrations with clean, expressive syntax.
 
-- 📇 **Contacts Management** - Full CRUD operations for contacts
-- 👥 **Contact Groups** - Organize contacts into groups
-- 💬 **Messaging** - Send text, media, and template messages
-- 📋 **Templates** - List available message templates
-- 🤖 **Canned Replies** - Manage automated/quick replies
-- 🔒 **Type Safety** - DTOs for request/response data
-- 🧪 **Fully Tested** - Comprehensive unit test coverage
-- 🎯 **SOLID Principles** - Clean, maintainable architecture
+## ✨ Features
 
-## Requirements
+| Feature | Description |
+|---------|-------------|
+| **Contacts** | Create and manage your contact database |
+| **Contact Groups** | Organize contacts into groups |
+| **Messaging** | Send text and media messages |
+| **Templates** | Use pre-approved WhatsApp templates |
+| **Canned Replies** | Automate responses with triggers |
+| **Type Safety** | Full DTO support for all operations |
+| **Error Handling** | Structured `ApiResponse` for all requests |
+| **Laravel Ready** | Service provider, facade, and config included |
 
-- PHP 8.1 or higher
-- Laravel 10.x or 11.x
-- Guzzle HTTP Client 7.x
+## 📋 Requirements
 
-## Installation
+- PHP 8.1+
+- Laravel 10.x / 11.x (optional)
+- Guzzle HTTP 7.x
 
-Install the package via Composer:
+## 📦 Installation
 
 ```bash
 composer require dzly/dzly-api
 ```
 
-## Configuration
+### Laravel Setup
 
-### 1. Publish the configuration file (optional):
+Publish the configuration:
 
 ```bash
 php artisan vendor:publish --tag=dzly-config
 ```
 
-### 2. Add your API credentials to `.env`:
+Add credentials to `.env`:
 
 ```env
-DZLY_BASE_URL=https://your-api-url.com
-DZLY_API_TOKEN=your-bearer-token-here
+DZLY_BASE_URL=https://app.dzly.ai
+DZLY_API_TOKEN=your-bearer-token
 ```
 
-## Usage
+## 🚀 Quick Start
 
-### Using the Facade
-
-```php
-use Dzly\Facades\Dzly;
-
-// Get all contacts
-$contacts = Dzly::contacts()->list();
-
-// Send a message
-Dzly::messages()->sendText('+1234567890', 'Hello!');
-```
-
-### Using Dependency Injection
+### Standalone PHP
 
 ```php
 use Dzly\Dzly;
 
-class MyController
-{
-    public function __construct(private Dzly $dzly)
-    {
+$dzly = new Dzly('https://app.dzly.ai', 'your-token');
+
+// List contacts
+$response = $dzly->contacts()->list();
+
+if ($response->successful()) {
+    foreach ($response->data() as $contact) {
+        echo $contact['full_name'] . "\n";
     }
+}
+
+// Send a message
+$response = $dzly->messages()->send([
+    'phone' => '+1234567890',
+    'message' => 'Hello from Dzly!',
+]);
+```
+
+### Laravel Facade
+
+```php
+use Dzly\Facades\Dzly;
+
+$response = Dzly::contacts()->list();
+```
+
+### Dependency Injection
+
+```php
+use Dzly\Dzly;
+
+class ContactController
+{
+    public function __construct(private Dzly $dzly) {}
 
     public function index()
     {
-        return $this->dzly->contacts()->list();
+        return $this->dzly->contacts()->list()->data();
     }
 }
 ```
 
-### Standalone Usage (Without Laravel)
+---
+
+## 📖 API Reference
+
+### ApiResponse
+
+All API calls return an `ApiResponse` object with consistent methods:
 
 ```php
-use Dzly\Dzly;
+$response = $dzly->contacts()->list();
 
-$dzly = new Dzly('https://api.example.com', 'your-token');
-$contacts = $dzly->contacts()->list();
+// Status
+$response->successful();     // true if 2xx
+$response->failed();         // true if error
+$response->statusCode();     // HTTP status code
+$response->message();        // Response message
+
+// Data Access
+$response->data();           // Array of items
+$response->id();             // Resource ID (for create/update)
+$response->get('key');       // Get specific field
+$response->toArray();        // Raw response array
+
+// Pagination
+$response->total();          // Total items
+$response->currentPage();    // Current page number
+$response->lastPage();       // Last page number
+$response->perPage();        // Items per page
+$response->hasMorePages();   // Has more pages?
+$response->nextPageUrl();    // Next page URL
+$response->previousPageUrl(); // Previous page URL
+
+// Collection
+$response->isEmpty();        // No data?
+$response->isNotEmpty();     // Has data?
+$response->count();          // Number of items
+
+// Errors
+$response->hasErrors();              // Has validation errors?
+$response->errors();                 // All errors array
+$response->getFieldErrors('phone');  // Errors for specific field
+$response->getFirstError('phone');   // First error for field
 ```
 
 ---
 
-## Contacts
+## 👥 Contacts
 
-### List All Contacts
+### List Contacts
 
 ```php
-use Dzly\Facades\Dzly;
+$response = $dzly->contacts()->list();
 
-// Get all contacts
-$contacts = Dzly::contacts()->list();
-
-// With pagination/filters
-$contacts = Dzly::contacts()->list([
+// With pagination
+$response = $dzly->contacts()->list([
     'page' => 1,
     'per_page' => 25,
 ]);
+
+foreach ($response->data() as $contact) {
+    echo $contact['first_name'] . ' ' . $contact['last_name'];
+}
 ```
 
-### Get a Single Contact
+### Create Contact
 
 ```php
-$contact = Dzly::contacts()->get('contact-uuid');
-```
-
-### Create a Contact
-
-```php
-// Using an array
-$contact = Dzly::contacts()->create([
-    'name' => 'John Doe',
-    'phone' => '+1234567890',
+// Using array
+$response = $dzly->contacts()->create([
+    'first_name' => 'John',
+    'last_name' => 'Doe',
     'email' => 'john@example.com',
+    'phone' => '+1234567890',
 ]);
 
-// Using a DTO
+if ($response->successful()) {
+    echo "Created contact: " . $response->id();
+}
+
+// Using DTO
 use Dzly\DataTransferObjects\ContactData;
 
-$contactData = new ContactData(
-    name: 'John Doe',
-    phone: '+1234567890',
+$response = $dzly->contacts()->create(new ContactData(
+    firstName: 'John',
+    lastName: 'Doe',
     email: 'john@example.com',
-    company: 'ACME Inc',
-);
-
-$contact = Dzly::contacts()->create($contactData);
+    phone: '+1234567890',
+));
 ```
 
-### Update a Contact
+### Delete Contact
 
 ```php
-// Using an array
-$contact = Dzly::contacts()->update('contact-uuid', [
-    'name' => 'John Updated',
-]);
+$response = $dzly->contacts()->delete('contact-uuid');
 
-// Using a DTO
-use Dzly\DataTransferObjects\ContactData;
-
-$contactData = new ContactData(name: 'John Updated');
-$contact = Dzly::contacts()->update('contact-uuid', $contactData);
-```
-
-### Delete a Contact
-
-```php
-$result = Dzly::contacts()->delete('contact-uuid');
+if ($response->successful()) {
+    echo $response->message(); // "Contact deleted successfully"
+}
 ```
 
 ---
 
-## Contact Groups
+## 📁 Contact Groups
 
-### List All Contact Groups
+### List Groups
 
 ```php
-use Dzly\Facades\Dzly;
-
-$groups = Dzly::contactGroups()->list();
+$response = $dzly->contactGroups()->list();
 ```
 
-### Get a Single Contact Group
+### Create Group
 
 ```php
-$group = Dzly::contactGroups()->get('group-uuid');
-```
-
-### Create a Contact Group
-
-```php
-// Using an array
-$group = Dzly::contactGroups()->create([
+// Using array
+$response = $dzly->contactGroups()->create([
     'name' => 'VIP Customers',
-    'description' => 'Our most valued customers',
 ]);
 
-// Using a DTO
+// Using DTO
 use Dzly\DataTransferObjects\ContactGroupData;
 
-$groupData = new ContactGroupData(
+$response = $dzly->contactGroups()->create(new ContactGroupData(
     name: 'VIP Customers',
-    description: 'Our most valued customers',
-);
-
-$group = Dzly::contactGroups()->create($groupData);
+));
 ```
 
-### Update a Contact Group
+### Update Group
 
 ```php
-$group = Dzly::contactGroups()->update('group-uuid', [
+$response = $dzly->contactGroups()->update('group-uuid', [
     'name' => 'Premium Customers',
 ]);
 ```
 
-### Delete a Contact Group
+### Delete Group
 
 ```php
-$result = Dzly::contactGroups()->delete('group-uuid');
+$response = $dzly->contactGroups()->delete('group-uuid');
 ```
 
 ---
 
-## Messages
+## 💬 Messages
 
-### Send a Text Message
+### Send Text Message
 
 ```php
-use Dzly\Facades\Dzly;
+// Using array
+$response = $dzly->messages()->send([
+    'phone' => '+1234567890',
+    'message' => 'Hello, how are you?',
+]);
 
-// Simple text message
-Dzly::messages()->sendText('+1234567890', 'Hello, how are you?');
-
-// With header and footer
-Dzly::messages()->sendText(
-    phone: '+1234567890',
-    message: 'Hello, how are you?',
-    header: 'Greeting',
-    footer: 'Sent via Dzly',
-);
-
-// Using a DTO for full control
+// Using DTO
 use Dzly\DataTransferObjects\MessageData;
 
-$message = new MessageData(
+$response = $dzly->messages()->send(new MessageData(
     phone: '+1234567890',
-    message: 'How are you feeling today?',
-    header: 'Health Check',
-    footer: 'Reply with a button below',
-    buttons: [
-        ['id' => 'btn_fine', 'title' => 'Fine'],
-        ['id' => 'btn_not_well', 'title' => 'Not well'],
-    ],
-);
-
-Dzly::messages()->send($message);
+    message: 'Hello, how are you?',
+));
 ```
 
-### Send Media Messages
+### Send Media Message
 
 ```php
-// Send an image
-Dzly::messages()->sendImage(
-    phone: '+1234567890',
-    imageUrl: 'https://example.com/photo.jpg',
-    caption: 'Check out this photo!',
-);
+// Using array
+$response = $dzly->messages()->sendMedia([
+    'phone' => '+1234567890',
+    'media_type' => 'image',
+    'media_url' => 'https://example.com/photo.jpg',
+    'caption' => 'Check this out!',
+    'file_name' => 'photo.jpg',
+]);
 
-// Send a video
-Dzly::messages()->sendVideo(
-    phone: '+1234567890',
-    videoUrl: 'https://example.com/video.mp4',
-    caption: 'Watch this video!',
-);
-
-// Send a document
-Dzly::messages()->sendDocument(
-    phone: '+1234567890',
-    documentUrl: 'https://example.com/invoice.pdf',
-    caption: 'Your invoice',
-    fileName: 'invoice-2024.pdf',
-);
-
-// Send audio
-Dzly::messages()->sendAudio(
-    phone: '+1234567890',
-    audioUrl: 'https://example.com/audio.mp3',
-    fileName: 'podcast-episode.mp3',
-);
-
-// Using a DTO for custom media types
+// Using DTO
 use Dzly\DataTransferObjects\MediaMessageData;
 
-$media = new MediaMessageData(
+$response = $dzly->messages()->sendMedia(new MediaMessageData(
     phone: '+1234567890',
     mediaType: 'image',
-    mediaUrl: 'https://example.com/image.jpg',
-    caption: 'Beautiful sunset',
-    fileName: 'sunset.jpg',
-);
-
-Dzly::messages()->sendMedia($media);
+    mediaUrl: 'https://example.com/photo.jpg',
+    caption: 'Check this out!',
+    fileName: 'photo.jpg',
+));
 ```
 
-### Send Template Messages
+### Media Helper Methods
+
+```php
+// Image
+$dzly->messages()->sendImage('+1234567890', 'https://example.com/photo.jpg', 'Caption');
+
+// Video
+$dzly->messages()->sendVideo('+1234567890', 'https://example.com/video.mp4', 'Caption');
+
+// Document
+$dzly->messages()->sendDocument('+1234567890', 'https://example.com/doc.pdf', 'Invoice', 'invoice.pdf');
+
+// Audio
+$dzly->messages()->sendAudio('+1234567890', 'https://example.com/audio.mp3', 'audio.mp3');
+```
+
+### Send Template Message
 
 ```php
 // Simple template
-Dzly::messages()->sendTemplateByName(
+$dzly->messages()->sendTemplateByName(
     phone: '+1234567890',
     templateName: 'welcome_message',
     languageCode: 'en',
 );
 
-// Template with components
+// With components
 $components = [
-    [
-        'type' => 'header',
-        'parameters' => [
-            [
-                'type' => 'image',
-                'image' => ['link' => 'https://example.com/header.jpg'],
-            ],
-        ],
-    ],
     [
         'type' => 'body',
         'parameters' => [
             ['type' => 'text', 'text' => 'John Doe'],
-            [
-                'type' => 'date_time',
-                'date_time' => ['fallback_value' => 'December 25, 2024'],
-            ],
-        ],
-    ],
-    [
-        'type' => 'button',
-        'sub_type' => 'quick_reply',
-        'index' => '0',
-        'parameters' => [
-            ['type' => 'payload', 'payload' => 'CONFIRM_ORDER'],
         ],
     ],
 ];
 
-Dzly::messages()->sendTemplateByName(
+$dzly->messages()->sendTemplateByName(
     phone: '+1234567890',
     templateName: 'order_confirmation',
     languageCode: 'en',
     components: $components,
 );
-
-// Using a DTO
-use Dzly\DataTransferObjects\TemplateMessageData;
-
-$template = TemplateMessageData::create(
-    phone: '+1234567890',
-    templateName: 'car_insurance',
-    languageCode: 'en',
-    components: $components,
-);
-
-Dzly::messages()->sendTemplate($template);
 ```
 
 ---
 
-## Templates
+## 📋 Templates
 
-### List All Templates
-
-```php
-use Dzly\Facades\Dzly;
-
-// Get all templates
-$templates = Dzly::templates()->list();
-
-// With pagination/filters
-$templates = Dzly::templates()->list([
-    'page' => 1,
-    'per_page' => 25,
-    'status' => 'approved',
-]);
-```
-
----
-
-## Canned Replies (Automated Replies)
-
-### List All Canned Replies
+### List Templates
 
 ```php
-use Dzly\Facades\Dzly;
+$response = $dzly->templates()->list();
 
-$replies = Dzly::cannedReplies()->list();
-```
-
-### Get a Single Canned Reply
-
-```php
-$reply = Dzly::cannedReplies()->get('reply-uuid');
-```
-
-### Create a Canned Reply
-
-```php
-// Using an array
-$reply = Dzly::cannedReplies()->create([
-    'name' => 'Greeting',
-    'shortcut' => '/greet',
-    'message' => 'Hello! How can I help you today?',
-]);
-
-// Using a DTO
-use Dzly\DataTransferObjects\CannedReplyData;
-
-$replyData = new CannedReplyData(
-    name: 'Thank You',
-    shortcut: '/thanks',
-    message: 'Thank you for contacting us!',
-);
-
-$reply = Dzly::cannedReplies()->create($replyData);
-```
-
-### Update a Canned Reply
-
-```php
-// Using an array
-$reply = Dzly::cannedReplies()->update('reply-uuid', [
-    'message' => 'Updated greeting message',
-]);
-
-// Using a DTO
-use Dzly\DataTransferObjects\CannedReplyData;
-
-$replyData = new CannedReplyData(message: 'New message content');
-$reply = Dzly::cannedReplies()->update('reply-uuid', $replyData);
-```
-
-### Delete a Canned Reply
-
-```php
-$result = Dzly::cannedReplies()->delete('reply-uuid');
-```
-
----
-
-## Error Handling
-
-The package throws specific exceptions for different error scenarios:
-
-```php
-use Dzly\Exceptions\AuthenticationException;
-use Dzly\Exceptions\NotFoundException;
-use Dzly\Exceptions\ValidationException;
-use Dzly\Exceptions\DzlyException;
-
-try {
-    Dzly::contacts()->get('non-existent-uuid');
-} catch (AuthenticationException $e) {
-    // Invalid API token (401)
-    Log::error('Authentication failed: ' . $e->getMessage());
-} catch (NotFoundException $e) {
-    // Resource not found (404)
-    Log::warning('Contact not found');
-} catch (ValidationException $e) {
-    // Validation errors (422)
-    $errors = $e->getErrors();
-    Log::warning('Validation failed', $errors);
-} catch (DzlyException $e) {
-    // Other API errors
-    $responseData = $e->getResponseData();
-    Log::error('API error: ' . $e->getMessage());
+foreach ($response->data() as $template) {
+    echo $template['name'] . ' - ' . $template['status'];
 }
 ```
 
 ---
 
-## Testing
+## 🤖 Canned Replies
+
+### List Canned Replies
+
+```php
+$response = $dzly->cannedReplies()->list();
+```
+
+### Create Canned Reply
+
+```php
+// Using array
+$response = $dzly->cannedReplies()->create([
+    'name' => 'About Us',
+    'trigger' => 'what do you do?',
+    'match_criteria' => 'contains',
+    'response_type' => 'text',
+    'response' => 'We sell shoes and clothes',
+]);
+
+// Using DTO
+use Dzly\DataTransferObjects\CannedReplyData;
+
+$response = $dzly->cannedReplies()->create(new CannedReplyData(
+    name: 'About Us',
+    trigger: 'what do you do?',
+    matchCriteria: 'contains',
+    responseType: 'text',
+    response: 'We sell shoes and clothes',
+));
+```
+
+### Update Canned Reply
+
+```php
+$response = $dzly->cannedReplies()->update('reply-uuid', [
+    'response' => 'Updated response text',
+]);
+```
+
+### Delete Canned Reply
+
+```php
+$response = $dzly->cannedReplies()->delete('reply-uuid');
+```
+
+---
+
+## ⚠️ Error Handling
+
+The SDK returns `ApiResponse` for all requests, including errors:
+
+```php
+$response = $dzly->contacts()->create([
+    'phone' => 'invalid-phone',
+]);
+
+if ($response->failed()) {
+    echo "Error: " . $response->message();
+    echo "Status: " . $response->statusCode();
+
+    // Validation errors
+    if ($response->hasErrors()) {
+        foreach ($response->errors() as $field => $messages) {
+            echo "$field: " . implode(', ', $messages);
+        }
+    }
+
+    // Get specific field error
+    $phoneError = $response->getFirstError('phone');
+}
+```
+
+### Status Codes
+
+| Code | Description |
+|------|-------------|
+| 200 | Success |
+| 400 | Validation Error |
+| 401 | Authentication Error |
+| 404 | Not Found |
+| 500 | Server Error |
+
+---
+
+## 🧪 Testing
 
 Run the test suite:
 
@@ -470,31 +437,40 @@ Run the test suite:
 composer test
 ```
 
-Or with PHPUnit directly:
+Or directly with PHPUnit:
 
 ```bash
 ./vendor/bin/phpunit
 ```
 
-### Using Mock Client in Tests
+### Mocking in Tests
 
 ```php
 use Dzly\Contracts\HttpClientInterface;
+use Dzly\Http\ApiResponse;
 use Dzly\Dzly;
 use Mockery;
 
 $mockClient = Mockery::mock(HttpClientInterface::class);
 $mockClient->shouldReceive('get')
     ->with('/api/contacts', [])
-    ->andReturn(['data' => [...]]);
+    ->andReturn(ApiResponse::success([
+        'data' => [['id' => 1, 'first_name' => 'John']],
+        'meta' => ['total' => 1],
+    ]));
 
 $dzly = Dzly::withClient($mockClient);
-$contacts = $dzly->contacts()->list();
+$response = $dzly->contacts()->list();
 ```
 
 ---
 
-## License
+## 📄 License
 
-The MIT License (MIT). Please see [License File](LICENSE) for more information.
+The MIT License (MIT). See [LICENSE](LICENSE) for details.
 
+---
+
+<p align="center">
+  Made with ❤️ by <a href="https://dzly.ai">Dzly</a>
+</p>

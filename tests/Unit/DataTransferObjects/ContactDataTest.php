@@ -13,7 +13,8 @@ class ContactDataTest extends TestCase
     {
         $data = [
             'uuid' => 'test-uuid',
-            'name' => 'John Doe',
+            'first_name' => 'John',
+            'last_name' => 'Doe',
             'phone' => '+1234567890',
             'email' => 'john@example.com',
             'company' => 'ACME Inc',
@@ -26,7 +27,8 @@ class ContactDataTest extends TestCase
         $contact = ContactData::fromArray($data);
 
         $this->assertEquals('test-uuid', $contact->uuid);
-        $this->assertEquals('John Doe', $contact->name);
+        $this->assertEquals('John', $contact->firstName);
+        $this->assertEquals('Doe', $contact->lastName);
         $this->assertEquals('+1234567890', $contact->phone);
         $this->assertEquals('john@example.com', $contact->email);
         $this->assertEquals('ACME Inc', $contact->company);
@@ -38,26 +40,29 @@ class ContactDataTest extends TestCase
 
     public function test_from_array_with_missing_keys(): void
     {
-        $data = ['name' => 'John Doe'];
+        $data = ['first_name' => 'John', 'last_name' => 'Doe'];
 
         $contact = ContactData::fromArray($data);
 
         $this->assertNull($contact->uuid);
-        $this->assertEquals('John Doe', $contact->name);
+        $this->assertEquals('John', $contact->firstName);
+        $this->assertEquals('Doe', $contact->lastName);
         $this->assertNull($contact->phone);
     }
 
     public function test_to_array_excludes_null_values(): void
     {
         $contact = new ContactData(
-            name: 'John Doe',
+            firstName: 'John',
+            lastName: 'Doe',
             phone: '+1234567890',
         );
 
         $array = $contact->toArray();
 
         $this->assertEquals([
-            'name' => 'John Doe',
+            'first_name' => 'John',
+            'last_name' => 'Doe',
             'phone' => '+1234567890',
         ], $array);
         $this->assertArrayNotHasKey('uuid', $array);
@@ -68,7 +73,8 @@ class ContactDataTest extends TestCase
     {
         $contact = new ContactData(
             uuid: 'uuid-123',
-            name: 'John Doe',
+            firstName: 'John',
+            lastName: 'Doe',
             phone: '+1234567890',
             email: 'john@example.com',
             groups: ['group-1'],
@@ -78,11 +84,11 @@ class ContactDataTest extends TestCase
         $array = $contact->toArray();
 
         $this->assertArrayHasKey('uuid', $array);
-        $this->assertArrayHasKey('name', $array);
+        $this->assertArrayHasKey('first_name', $array);
+        $this->assertArrayHasKey('last_name', $array);
         $this->assertArrayHasKey('phone', $array);
         $this->assertArrayHasKey('email', $array);
         $this->assertArrayHasKey('groups', $array);
         $this->assertArrayHasKey('custom_fields', $array);
     }
 }
-

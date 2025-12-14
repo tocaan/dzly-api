@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example usage of the Dzly package (standalone, without Laravel)
+ * Dzly Package - Usage Examples
  * 
  * Run: php examples/usage.php
  */
@@ -10,69 +10,151 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 use Dzly\Dzly;
 use Dzly\DataTransferObjects\ContactData;
-use Dzly\DataTransferObjects\MessageData;
-use Dzly\Exceptions\DzlyException;
+use Dzly\DataTransferObjects\CannedReplyData;
 
-// Initialize the client
-$baseUrl = 'https://your-api-url.com';  // Replace with your API URL
-$token = 'your-api-token';               // Replace with your API token
+// ============================================
+// Configuration
+// ============================================
+
+$baseUrl = 'https://app.dzly.ai';
+$token = 'y04usVGRnscFyY9QyIRddIO9VRocCpSK1wevD7P8gS';
 
 $dzly = new Dzly($baseUrl, $token);
 
-echo "=== Dzly Package Local Test ===\n\n";
+echo "=== Dzly Package Examples ===\n\n";
 
-// Example: List contacts
-echo "1. Contacts Resource:\n";
-echo "   - \$dzly->contacts()->list()\n";
-echo "   - \$dzly->contacts()->get('uuid')\n";
-echo "   - \$dzly->contacts()->create(['name' => 'John'])\n";
-echo "   - \$dzly->contacts()->update('uuid', ['name' => 'Updated'])\n";
-echo "   - \$dzly->contacts()->delete('uuid')\n\n";
+// ============================================
+// LIST CONTACTS
+// ============================================
 
-// Example: Contact Groups
-echo "2. Contact Groups Resource:\n";
-echo "   - \$dzly->contactGroups()->list()\n";
-echo "   - \$dzly->contactGroups()->get('uuid')\n";
-echo "   - \$dzly->contactGroups()->create(['name' => 'VIP'])\n";
-echo "   - \$dzly->contactGroups()->update('uuid', ['name' => 'Updated'])\n";
-echo "   - \$dzly->contactGroups()->delete('uuid')\n\n";
+echo "1. List Contacts:\n";
 
-// Example: Messages
-echo "3. Messages Resource:\n";
-echo "   - \$dzly->messages()->sendText('+123456789', 'Hello!')\n";
-echo "   - \$dzly->messages()->sendImage('+123456789', 'https://...')\n";
-echo "   - \$dzly->messages()->sendTemplate(\$templateData)\n\n";
+$response = $dzly->contacts()->list(['page' => 1, 'per_page' => 10]);
 
-// Example: Templates
-echo "4. Templates Resource:\n";
-echo "   - \$dzly->templates()->list()\n\n";
+if ($response->successful()) {
+    echo "   Total: " . $response->total() . "\n";
+    echo "   Page: " . $response->currentPage() . "/" . $response->lastPage() . "\n";
+    
+    foreach ($response->data() as $contact) {
+        echo "   - " . ($contact['full_name'] ?? 'N/A') . "\n";
+    }
+} else {
+    echo "   Error: " . $response->message() . "\n";
+    
+    if ($response->hasErrors()) {
+        foreach ($response->errors() as $field => $messages) {
+            foreach ((array) $messages as $msg) {
+                echo "   - {$field}: {$msg}\n";
+            }
+        }
+    }
+}
 
-// Example: Canned Replies
-echo "5. Canned Replies Resource:\n";
-echo "   - \$dzly->cannedReplies()->list()\n";
-echo "   - \$dzly->cannedReplies()->create(['name' => 'Greeting', 'message' => 'Hello!'])\n\n";
+// ============================================
+// CREATE CONTACT
+// ============================================
 
-// DTO Examples
-echo "=== DTO Examples ===\n\n";
+echo "\n2. Create Contact:\n";
 
-$contact = new ContactData(
-    name: 'John Doe',
-    phone: '+1234567890',
-    email: 'john@example.com'
-);
-echo "ContactData->toArray(): " . json_encode($contact->toArray(), JSON_PRETTY_PRINT) . "\n\n";
+$response = $dzly->contacts()->create([
+    'first_name' => 'John',
+    'last_name' => 'Doe',
+    'email' => 'john@example.com',
+    'phone' => '+1234567890',
+]);
 
-$message = new MessageData(
-    phone: '+1234567890',
-    message: 'Hello!',
-    header: 'Greeting',
-    buttons: [
-        ['id' => 'btn_1', 'title' => 'Yes'],
-        ['id' => 'btn_2', 'title' => 'No'],
-    ]
-);
-echo "MessageData->toArray(): " . json_encode($message->toArray(), JSON_PRETTY_PRINT) . "\n\n";
+if ($response->successful()) {
+    echo "   Created: " . $response->id() . "\n";
+    echo "   Message: " . $response->message() . "\n";
+} else {
+    echo "   Error: " . $response->message() . "\n";
+    
+    // Show validation errors
+    if ($response->hasErrors()) {
+        foreach ($response->errors() as $field => $messages) {
+            foreach ((array) $messages as $msg) {
+                echo "   - {$field}: {$msg}\n";
+            }
+        }
+    }
+}
 
-echo "=== Ready to use! ===\n";
-echo "Update \$baseUrl and \$token above to make real API calls.\n";
+// ============================================
+// CREATE WITH DTO
+// ============================================
 
+echo "\n3. Create Contact with DTO:\n";
+
+$response = $dzly->contacts()->create(new ContactData(
+    firstName: 'Jane',
+    lastName: 'Smith',
+    email: 'jane@example.com',
+    phone: '+0987654321',
+));
+
+if ($response->successful()) {
+    echo "   Created: " . $response->id() . "\n";
+} else {
+    echo "   Error: " . $response->message() . "\n";
+}
+
+// ============================================
+// SEND MESSAGE
+// ============================================
+
+echo "\n4. Send Message:\n";
+
+$response = $dzly->messages()->sendText('+1234567890', 'Hello from Dzly!');
+
+if ($response->successful()) {
+    echo "   Sent: " . $response->message() . "\n";
+} else {
+    echo "   Error: " . $response->message() . "\n";
+}
+
+// ============================================
+// CREATE CANNED REPLY
+// ============================================
+
+echo "\n5. Create Canned Reply:\n";
+
+$response = $dzly->cannedReplies()->create([
+    'name' => 'About Us',
+    'trigger' => 'what do you do?',
+    'match_criteria' => 'contains',
+    'response_type' => 'text',
+    'response' => 'We sell shoes and clothes',
+]);
+
+if ($response->successful()) {
+    echo "   Created: " . $response->id() . "\n";
+} else {
+    echo "   Error: " . $response->message() . "\n";
+}
+
+echo "\n=== Response Methods ===\n\n";
+
+echo "Status:\n";
+echo "  \$response->statusCode()     // HTTP status code\n";
+echo "  \$response->message()        // Response message\n";
+echo "  \$response->successful()     // true if 2xx\n";
+echo "  \$response->failed()         // true if error\n\n";
+
+echo "Data:\n";
+echo "  \$response->data()           // Data array\n";
+echo "  \$response->id()             // Resource ID/UUID\n";
+echo "  \$response->get('key')       // Get specific field\n";
+echo "  \$response->toArray()        // Raw response\n\n";
+
+echo "Errors:\n";
+echo "  \$response->errors()         // All errors\n";
+echo "  \$response->hasErrors()      // Has errors?\n";
+echo "  \$response->getFieldErrors('phone')   // Field errors\n";
+echo "  \$response->getFirstError('phone')    // First error\n\n";
+
+echo "Pagination:\n";
+echo "  \$response->total()          // Total items\n";
+echo "  \$response->currentPage()    // Current page\n";
+echo "  \$response->lastPage()       // Last page\n";
+echo "  \$response->hasMorePages()   // Has more?\n";
+echo "  \$response->nextPageUrl()    // Next URL\n";

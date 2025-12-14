@@ -13,19 +13,21 @@ class CannedReplyDataTest extends TestCase
     {
         $data = [
             'uuid' => 'test-uuid',
-            'name' => 'Greeting',
-            'shortcut' => '/greet',
-            'message' => 'Hello, how can I help you?',
-            'attachments' => ['file1.jpg', 'file2.pdf'],
+            'name' => 'About Us',
+            'trigger' => 'what do you do?',
+            'match_criteria' => 'contains',
+            'response_type' => 'text',
+            'response' => 'We sell shoes and clothes',
         ];
 
         $reply = CannedReplyData::fromArray($data);
 
         $this->assertEquals('test-uuid', $reply->uuid);
-        $this->assertEquals('Greeting', $reply->name);
-        $this->assertEquals('/greet', $reply->shortcut);
-        $this->assertEquals('Hello, how can I help you?', $reply->message);
-        $this->assertEquals(['file1.jpg', 'file2.pdf'], $reply->attachments);
+        $this->assertEquals('About Us', $reply->name);
+        $this->assertEquals('what do you do?', $reply->trigger);
+        $this->assertEquals('contains', $reply->matchCriteria);
+        $this->assertEquals('text', $reply->responseType);
+        $this->assertEquals('We sell shoes and clothes', $reply->response);
     }
 
     public function test_from_array_with_missing_keys(): void
@@ -36,47 +38,48 @@ class CannedReplyDataTest extends TestCase
 
         $this->assertNull($reply->uuid);
         $this->assertEquals('Quick Reply', $reply->name);
-        $this->assertNull($reply->shortcut);
-        $this->assertNull($reply->message);
-        $this->assertNull($reply->attachments);
+        $this->assertNull($reply->trigger);
+        $this->assertNull($reply->matchCriteria);
+        $this->assertNull($reply->responseType);
+        $this->assertNull($reply->response);
     }
 
     public function test_to_array_excludes_null_values(): void
     {
         $reply = new CannedReplyData(
-            name: 'Welcome',
-            message: 'Welcome message',
+            name: 'About Us',
+            response: 'We sell shoes',
         );
 
         $array = $reply->toArray();
 
         $this->assertEquals([
-            'name' => 'Welcome',
-            'message' => 'Welcome message',
+            'name' => 'About Us',
+            'response' => 'We sell shoes',
         ], $array);
         $this->assertArrayNotHasKey('uuid', $array);
-        $this->assertArrayNotHasKey('shortcut', $array);
-        $this->assertArrayNotHasKey('attachments', $array);
+        $this->assertArrayNotHasKey('trigger', $array);
     }
 
     public function test_to_array_includes_all_set_values(): void
     {
         $reply = new CannedReplyData(
             uuid: 'uuid-123',
-            name: 'Greeting',
-            shortcut: '/greet',
-            message: 'Hello!',
-            attachments: ['image.jpg'],
+            name: 'About Us',
+            trigger: 'what do you do?',
+            matchCriteria: 'contains',
+            responseType: 'text',
+            response: 'We sell shoes',
         );
 
         $array = $reply->toArray();
 
-        $this->assertCount(5, $array);
+        $this->assertCount(6, $array);
         $this->assertArrayHasKey('uuid', $array);
         $this->assertArrayHasKey('name', $array);
-        $this->assertArrayHasKey('shortcut', $array);
-        $this->assertArrayHasKey('message', $array);
-        $this->assertArrayHasKey('attachments', $array);
+        $this->assertArrayHasKey('trigger', $array);
+        $this->assertArrayHasKey('match_criteria', $array);
+        $this->assertArrayHasKey('response_type', $array);
+        $this->assertArrayHasKey('response', $array);
     }
 }
-

@@ -9,9 +9,10 @@ class CannedReplyData
     public function __construct(
         public readonly ?string $uuid = null,
         public readonly ?string $name = null,
-        public readonly ?string $shortcut = null,
-        public readonly ?string $message = null,
-        public readonly ?array $attachments = null,
+        public readonly ?string $trigger = null,
+        public readonly ?string $matchCriteria = null,
+        public readonly ?string $responseType = null,
+        public readonly ?string $response = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -19,9 +20,10 @@ class CannedReplyData
         return new self(
             uuid: $data['uuid'] ?? null,
             name: $data['name'] ?? null,
-            shortcut: $data['shortcut'] ?? null,
-            message: $data['message'] ?? null,
-            attachments: $data['attachments'] ?? null,
+            trigger: $data['trigger'] ?? null,
+            matchCriteria: $data['match_criteria'] ?? null,
+            responseType: $data['response_type'] ?? null,
+            response: $data['response'] ?? null,
         );
     }
 
@@ -30,9 +32,10 @@ class CannedReplyData
         return array_filter([
             'uuid' => $this->uuid,
             'name' => $this->name,
-            'shortcut' => $this->shortcut,
-            'message' => $this->message,
-            'attachments' => $this->attachments,
+            'trigger' => $this->trigger,
+            'match_criteria' => $this->matchCriteria,
+            'response_type' => $this->responseType,
+            'response' => $this->response,
         ], fn ($value) => $value !== null);
     }
 }

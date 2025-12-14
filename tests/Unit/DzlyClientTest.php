@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Dzly\Tests\Unit;
 
-use Dzly\Exceptions\AuthenticationException;
-use Dzly\Exceptions\DzlyException;
-use Dzly\Exceptions\NotFoundException;
-use Dzly\Exceptions\ValidationException;
+use Dzly\Http\ApiResponse;
 use Dzly\Http\DzlyClient;
 use Dzly\Tests\TestCase;
 use GuzzleHttp\Client;
@@ -37,7 +34,7 @@ class DzlyClientTest extends TestCase
         return $dzlyClient;
     }
 
-    public function test_get_request_returns_json_response(): void
+    public function test_get_request_returns_api_response(): void
     {
         $expectedData = ['data' => ['id' => 1, 'name' => 'Test']];
         $client = $this->createClientWithMockHandler([
@@ -46,34 +43,38 @@ class DzlyClientTest extends TestCase
 
         $result = $client->get('/api/test');
 
-        $this->assertEquals($expectedData, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->successful());
     }
 
-    public function test_post_request_returns_json_response(): void
+    public function test_post_request_returns_api_response(): void
     {
-        $expectedData = ['data' => ['id' => 1, 'name' => 'Created']];
+        $expectedData = ['id' => 'new-123', 'message' => 'Created'];
         $client = $this->createClientWithMockHandler([
             new Response(201, [], json_encode($expectedData)),
         ]);
 
         $result = $client->post('/api/test', ['name' => 'Created']);
 
-        $this->assertEquals($expectedData, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->successful());
+        $this->assertEquals('new-123', $result->id());
     }
 
-    public function test_put_request_returns_json_response(): void
+    public function test_put_request_returns_api_response(): void
     {
-        $expectedData = ['data' => ['id' => 1, 'name' => 'Updated']];
+        $expectedData = ['id' => '1', 'message' => 'Updated'];
         $client = $this->createClientWithMockHandler([
             new Response(200, [], json_encode($expectedData)),
         ]);
 
         $result = $client->put('/api/test/1', ['name' => 'Updated']);
 
-        $this->assertEquals($expectedData, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->successful());
     }
 
-    public function test_delete_request_returns_json_response(): void
+    public function test_delete_request_returns_api_response(): void
     {
         $expectedData = ['message' => 'Deleted successfully'];
         $client = $this->createClientWithMockHandler([
@@ -82,28 +83,30 @@ class DzlyClientTest extends TestCase
 
         $result = $client->delete('/api/test/1');
 
-        $this->assertEquals($expectedData, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->successful());
+        $this->assertEquals('Deleted successfully', $result->message());
     }
 
-    public function test_handles_authentication_exception(): void
+    public function test_handles_authentication_error(): void
     {
-        $this->expectException(AuthenticationException::class);
-
         $client = $this->createClientWithMockHandler([
             new ClientException(
                 'Unauthorized',
                 new Request('GET', '/api/test'),
-                new Response(401, [], json_encode(['message' => 'Invalid token']))
+                new Response(401, [], json_encode(['error' => 'Unauthorized. Bearer Token is missing.']))
             ),
         ]);
 
-        $client->get('/api/test');
+        $result = $client->get('/api/test');
+
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->failed());
+        $this->assertEquals(401, $result->statusCode());
     }
 
-    public function test_handles_not_found_exception(): void
+    public function test_handles_not_found_error(): void
     {
-        $this->expectException(NotFoundException::class);
-
         $client = $this->createClientWithMockHandler([
             new ClientException(
                 'Not Found',
@@ -112,31 +115,38 @@ class DzlyClientTest extends TestCase
             ),
         ]);
 
-        $client->get('/api/test/999');
+        $result = $client->get('/api/test/999');
+
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->failed());
+        $this->assertEquals(404, $result->statusCode());
     }
 
-    public function test_handles_validation_exception(): void
+    public function test_handles_validation_error(): void
     {
-        $this->expectException(ValidationException::class);
-
         $client = $this->createClientWithMockHandler([
             new ClientException(
                 'Validation Error',
                 new Request('POST', '/api/test'),
-                new Response(422, [], json_encode([
+                new Response(400, [], json_encode([
+                    'statusCode' => 400,
                     'message' => 'Validation failed',
                     'errors' => ['email' => ['Email is required']],
                 ]))
             ),
         ]);
 
-        $client->post('/api/test', []);
+        $result = $client->post('/api/test', []);
+
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->failed());
+        $this->assertEquals(400, $result->statusCode());
+        $this->assertTrue($result->hasErrors());
+        $this->assertEquals(['Email is required'], $result->getFieldErrors('email'));
     }
 
-    public function test_handles_generic_client_exception(): void
+    public function test_handles_server_error(): void
     {
-        $this->expectException(DzlyException::class);
-
         $client = $this->createClientWithMockHandler([
             new ClientException(
                 'Server Error',
@@ -145,7 +155,11 @@ class DzlyClientTest extends TestCase
             ),
         ]);
 
-        $client->get('/api/test');
+        $result = $client->get('/api/test');
+
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertTrue($result->failed());
+        $this->assertEquals(500, $result->statusCode());
     }
 
     public function test_get_base_url_returns_configured_url(): void
@@ -162,4 +176,3 @@ class DzlyClientTest extends TestCase
         $this->assertEquals('https://api.example.com', $client->getBaseUrl());
     }
 }
-

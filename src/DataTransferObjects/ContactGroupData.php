@@ -9,8 +9,6 @@ class ContactGroupData
     public function __construct(
         public readonly ?string $uuid = null,
         public readonly ?string $name = null,
-        public readonly ?string $description = null,
-        public readonly ?int $contactsCount = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -18,8 +16,6 @@ class ContactGroupData
         return new self(
             uuid: $data['uuid'] ?? null,
             name: $data['name'] ?? null,
-            description: $data['description'] ?? null,
-            contactsCount: $data['contacts_count'] ?? null,
         );
     }
 
@@ -28,7 +24,6 @@ class ContactGroupData
         return array_filter([
             'uuid' => $this->uuid,
             'name' => $this->name,
-            'description' => $this->description,
         ], fn ($value) => $value !== null);
     }
 }

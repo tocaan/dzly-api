@@ -7,6 +7,7 @@ namespace Dzly\Tests\Unit;
 use Dzly\DataTransferObjects\MediaMessageData;
 use Dzly\DataTransferObjects\MessageData;
 use Dzly\DataTransferObjects\TemplateMessageData;
+use Dzly\Http\ApiResponse;
 use Dzly\Resources\Messages;
 use Dzly\Tests\TestCase;
 
@@ -18,18 +19,19 @@ class MessagesTest extends TestCase
             'phone' => '+1234567890',
             'message' => 'Hello, World!',
         ];
-        $expectedResponse = ['status' => 'sent', 'message_id' => 'msg-123'];
+        $responseData = ['id' => 'msg-123', 'message' => 'Sent'];
 
         $client = $this->createMockClient();
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send', $data)
-            ->andReturn($expectedResponse);
+            ->andReturn(ApiResponse::success($responseData));
 
         $messages = new Messages($client);
         $result = $messages->send($data);
 
-        $this->assertEquals($expectedResponse, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertEquals('msg-123', $result->id());
     }
 
     public function test_send_message_with_dto(): void
@@ -37,78 +39,24 @@ class MessagesTest extends TestCase
         $messageData = new MessageData(
             phone: '+1234567890',
             message: 'Hello, World!',
-            header: 'Test Header',
-            footer: 'Test Footer',
         );
 
         $expectedPayload = [
             'phone' => '+1234567890',
             'message' => 'Hello, World!',
-            'header' => 'Test Header',
-            'footer' => 'Test Footer',
         ];
 
         $client = $this->createMockClient();
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send', $expectedPayload)
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->send($messageData);
 
-        $this->assertEquals(['status' => 'sent'], $result);
-    }
-
-    public function test_send_message_with_buttons(): void
-    {
-        $messageData = new MessageData(
-            phone: '+1234567890',
-            message: 'How are you?',
-            buttons: [
-                ['id' => 'id_1', 'title' => 'Fine'],
-                ['id' => 'id_2', 'title' => 'Not well'],
-            ],
-        );
-
-        $expectedPayload = [
-            'phone' => '+1234567890',
-            'message' => 'How are you?',
-            'buttons' => [
-                ['id' => 'id_1', 'title' => 'Fine'],
-                ['id' => 'id_2', 'title' => 'Not well'],
-            ],
-        ];
-
-        $client = $this->createMockClient();
-        $client->shouldReceive('post')
-            ->once()
-            ->with('/api/send', $expectedPayload)
-            ->andReturn(['status' => 'sent']);
-
-        $messages = new Messages($client);
-        $result = $messages->send($messageData);
-
-        $this->assertEquals(['status' => 'sent'], $result);
-    }
-
-    public function test_send_text_helper(): void
-    {
-        $client = $this->createMockClient();
-        $client->shouldReceive('post')
-            ->once()
-            ->with('/api/send', [
-                'phone' => '+1234567890',
-                'message' => 'Hello!',
-                'header' => 'Header',
-                'footer' => 'Footer',
-            ])
-            ->andReturn(['status' => 'sent']);
-
-        $messages = new Messages($client);
-        $result = $messages->sendText('+1234567890', 'Hello!', 'Header', 'Footer');
-
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertEquals('msg-123', $result->id());
     }
 
     public function test_send_media_with_array(): void
@@ -118,19 +66,21 @@ class MessagesTest extends TestCase
             'media_type' => 'image',
             'media_url' => 'https://example.com/image.jpg',
             'caption' => 'Check this out!',
+            'file_name' => 'photo.jpg',
         ];
-        $expectedResponse = ['status' => 'sent', 'message_id' => 'msg-123'];
+        $responseData = ['id' => 'msg-123', 'message' => 'Sent'];
 
         $client = $this->createMockClient();
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send/media', $data)
-            ->andReturn($expectedResponse);
+            ->andReturn(ApiResponse::success($responseData));
 
         $messages = new Messages($client);
         $result = $messages->sendMedia($data);
 
-        $this->assertEquals($expectedResponse, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertEquals('msg-123', $result->id());
     }
 
     public function test_send_media_with_dto(): void
@@ -155,12 +105,13 @@ class MessagesTest extends TestCase
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send/media', $expectedPayload)
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendMedia($mediaData);
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertEquals('msg-123', $result->id());
     }
 
     public function test_send_image_helper(): void
@@ -175,7 +126,7 @@ class MessagesTest extends TestCase
                 'caption' => 'My image',
                 'file_name' => 'photo.jpg',
             ])
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendImage(
@@ -185,7 +136,7 @@ class MessagesTest extends TestCase
             'photo.jpg'
         );
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
     }
 
     public function test_send_video_helper(): void
@@ -199,7 +150,7 @@ class MessagesTest extends TestCase
                 'media_url' => 'https://example.com/video.mp4',
                 'caption' => 'My video',
             ])
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendVideo(
@@ -208,7 +159,7 @@ class MessagesTest extends TestCase
             'My video'
         );
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
     }
 
     public function test_send_document_helper(): void
@@ -223,7 +174,7 @@ class MessagesTest extends TestCase
                 'caption' => 'Invoice',
                 'file_name' => 'invoice.pdf',
             ])
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendDocument(
@@ -233,7 +184,7 @@ class MessagesTest extends TestCase
             'invoice.pdf'
         );
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
     }
 
     public function test_send_audio_helper(): void
@@ -247,7 +198,7 @@ class MessagesTest extends TestCase
                 'media_url' => 'https://example.com/audio.mp3',
                 'file_name' => 'song.mp3',
             ])
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendAudio(
@@ -256,7 +207,7 @@ class MessagesTest extends TestCase
             'song.mp3'
         );
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
     }
 
     public function test_send_template_with_array(): void
@@ -269,18 +220,19 @@ class MessagesTest extends TestCase
                 'components' => [],
             ],
         ];
-        $expectedResponse = ['status' => 'sent', 'message_id' => 'msg-123'];
+        $responseData = ['id' => 'msg-123', 'message' => 'Sent'];
 
         $client = $this->createMockClient();
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send/template', $data)
-            ->andReturn($expectedResponse);
+            ->andReturn(ApiResponse::success($responseData));
 
         $messages = new Messages($client);
         $result = $messages->sendTemplate($data);
 
-        $this->assertEquals($expectedResponse, $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
+        $this->assertEquals('msg-123', $result->id());
     }
 
     public function test_send_template_with_dto(): void
@@ -305,12 +257,12 @@ class MessagesTest extends TestCase
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send/template', $templateData->toArray())
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendTemplate($templateData);
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
     }
 
     public function test_send_template_by_name_helper(): void
@@ -343,7 +295,7 @@ class MessagesTest extends TestCase
         $client->shouldReceive('post')
             ->once()
             ->with('/api/send/template', $expectedPayload)
-            ->andReturn(['status' => 'sent']);
+            ->andReturn(ApiResponse::success(['id' => 'msg-123', 'message' => 'Sent']));
 
         $messages = new Messages($client);
         $result = $messages->sendTemplateByName(
@@ -353,7 +305,7 @@ class MessagesTest extends TestCase
             $components
         );
 
-        $this->assertEquals(['status' => 'sent'], $result);
+        $this->assertInstanceOf(ApiResponse::class, $result);
     }
 }
 
