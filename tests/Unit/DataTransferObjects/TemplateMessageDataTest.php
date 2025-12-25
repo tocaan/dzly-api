@@ -89,4 +89,3 @@ class TemplateMessageDataTest extends TestCase
         $this->assertEmpty($template->template['components']);
     }
 }
-

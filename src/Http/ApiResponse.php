@@ -255,4 +255,3 @@ class ApiResponse
         return count($this->data);
     }
 }
-

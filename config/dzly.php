@@ -32,4 +32,3 @@ return [
     */
     'timeout' => env('DZLY_TIMEOUT', 30),
 ];
-

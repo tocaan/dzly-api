@@ -24,4 +24,3 @@ abstract class TestCase extends BaseTestCase
         return Mockery::mock(HttpClientInterface::class);
     }
 }
-

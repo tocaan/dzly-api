@@ -51,4 +51,3 @@ class DzlyServiceProvider extends ServiceProvider
         ];
     }
 }
-

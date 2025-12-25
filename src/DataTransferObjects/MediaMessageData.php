@@ -36,4 +36,3 @@ class MediaMessageData
         ], fn ($value) => $value !== null);
     }
 }
-
