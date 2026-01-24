@@ -10,7 +10,7 @@ return [
     | a trailing slash.
     |
     */
-    'base_url' => env('DZLY_BASE_URL', 'https://api.dzly.com'),
+    'base_url' => env('DZLY_BASE_URL', 'https://api.dzly.ai'),
 
     /*
     |--------------------------------------------------------------------------

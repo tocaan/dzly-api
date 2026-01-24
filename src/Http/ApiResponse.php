@@ -120,7 +120,7 @@ class ApiResponse
 
     public function successful(): bool
     {
-        return $this->statusCode >= 200 && $this->statusCode < 300 && $this->get('success', true);
+        return $this->statusCode >= 200 && $this->statusCode < 300 && $this->get('data.success', true);
     }
 
     public function failed(): bool
@@ -144,7 +144,7 @@ class ApiResponse
 
     public function get(string $key, mixed $default = null): mixed
     {
-        return $this->raw[$key] ?? $default;
+        return data_get($this->raw, $key, $default);
     }
 
     public function toArray(): array
